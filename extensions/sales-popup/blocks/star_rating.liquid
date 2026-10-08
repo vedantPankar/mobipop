@@ -3,8 +3,13 @@
   class="sales-popup"
   data-enabled="{{ block.settings.enabled }}"
   data-position="{{ block.settings.position }}"
+  data-display-duration="{{ block.settings.display_duration }}"
+  data-notification-interval="{{ block.settings.notification_interval }}"
+  data-initial-delay="{{ block.settings.initial_delay }}"
 >
-  <button type="button" class="sales-popup__close" aria-label="Close">&times;</button>
+  {% if block.settings.show_close_button %}
+    <button type="button" class="sales-popup__close" aria-label="Close">&times;</button>
+  {% endif %}
 
   <div class="sales-popup__image">
     {% if block.settings.product_image != blank %}
@@ -254,6 +259,42 @@
       "step": 1,
       "unit": "px",
       "default": 12
+    },
+    {
+      "type": "range",
+      "id": "display_duration",
+      "label": "Display duration",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "seconds",
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "notification_interval",
+      "label": "Notification check interval",
+      "min": 5,
+      "max": 60,
+      "step": 5,
+      "unit": "seconds",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "initial_delay",
+      "label": "Initial delay",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "seconds",
+      "default": 0
+    },
+    {
+      "type": "checkbox",
+      "id": "show_close_button",
+      "label": "Show close button",
+      "default": true
     }
   ]
 }
@@ -272,16 +313,24 @@
     }
     window.__salesPopupPolling = true;
 
+    const displayDuration = (Number(popup.dataset.displayDuration) || 5) * 1000;
+    const notificationInterval = (Number(popup.dataset.notificationInterval) || 10) * 1000;
+    const initialDelay = (Number(popup.dataset.initialDelay) || 0) * 1000;
+
     let currentPurchaseId = null;
     let hideTimer = null;
 
     const initialImage = popup.querySelector(".sales-popup__image img");
     const defaultImageSrc = initialImage ? initialImage.getAttribute("src") : null;
 
-    popup.querySelector(".sales-popup__close").addEventListener("click", () => {
-      clearTimeout(hideTimer);
-      popup.classList.remove("is-visible");
-    });
+    const closeButton = popup.querySelector(".sales-popup__close");
+
+    if (closeButton) {
+      closeButton.addEventListener("click", () => {
+        clearTimeout(hideTimer);
+        popup.classList.remove("is-visible");
+      });
+    }
 
     const updatePopup = async () => {
       try {
@@ -343,13 +392,17 @@
         clearTimeout(hideTimer);
         hideTimer = setTimeout(() => {
           popup.classList.remove("is-visible");
-        }, 5000);
+        }, displayDuration);
       } catch (error) {
         console.error("Sales popup error:", error);
       }
     };
 
+    if (initialDelay > 0) {
+      await new Promise((resolve) => setTimeout(resolve, initialDelay));
+    }
+
     await updatePopup();
-    setInterval(updatePopup, 10000);
+    setInterval(updatePopup, notificationInterval);
   });
 </script>
