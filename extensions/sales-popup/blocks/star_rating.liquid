@@ -1,0 +1,283 @@
+<div
+  id="sales-popup"
+  class="sales-popup"
+  data-enabled="{{ block.settings.enabled }}"
+  data-position="{{ block.settings.position }}"
+>
+  <div class="sales-popup__image">
+    {% if block.settings.product_image != blank %}
+      <img
+        src="{{ block.settings.product_image | image_url: width: 100 }}"
+        alt=""
+        width="60"
+        height="60"
+        loading="lazy"
+      >
+    {% else %}
+      <img alt="" width="60" height="60" hidden>
+      <div class="sales-popup__placeholder">🛍️</div>
+    {% endif %}
+  </div>
+
+  <div class="sales-popup__content">
+    <div class="sales-popup__title">
+      {{ block.settings.customer_name }} just purchased
+    </div>
+
+    <div class="sales-popup__product">
+      {{ block.settings.product_name }}
+    </div>
+
+    <div class="sales-popup__time">
+      {{ block.settings.time_ago }}
+    </div>
+  </div>
+</div>
+
+<style>
+  .sales-popup {
+    position: fixed;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 320px;
+    max-width: calc(100vw - 32px);
+    padding: 12px;
+    background: {{ block.settings.background_color }};
+    color: {{ block.settings.text_color }};
+    border-radius: {{ block.settings.border_radius }}px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+  }
+
+  .sales-popup[data-position="bottom-right"] {
+    right: 20px;
+    bottom: 20px;
+  }
+
+  .sales-popup[data-position="bottom-left"] {
+    left: 20px;
+    bottom: 20px;
+  }
+
+  .sales-popup[data-position="top-right"] {
+    right: 20px;
+    top: 20px;
+  }
+
+  .sales-popup[data-position="top-left"] {
+    left: 20px;
+    top: 20px;
+  }
+
+  .sales-popup__image {
+    flex-shrink: 0;
+  }
+
+  .sales-popup__image img,
+  .sales-popup__placeholder {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  .sales-popup__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f3f3;
+    font-size: 24px;
+  }
+
+  .sales-popup__content {
+    min-width: 0;
+  }
+
+  .sales-popup__title {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .sales-popup__product {
+    margin-top: 3px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .sales-popup__time {
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 600px) {
+    .sales-popup {
+      width: calc(100vw - 24px);
+      right: 12px !important;
+      left: 12px !important;
+      bottom: 12px;
+    }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Sales Popup",
+  "target": "body",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enabled",
+      "label": "Enable sales popup",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "customer_name",
+      "label": "Customer name",
+      "default": "Rahul from Mumbai"
+    },
+    {
+      "type": "text",
+      "id": "product_name",
+      "label": "Product name",
+      "default": "Classic T-Shirt"
+    },
+    {
+      "type": "image_picker",
+      "id": "product_image",
+      "label": "Product image"
+    },
+    {
+      "type": "text",
+      "id": "time_ago",
+      "label": "Time ago",
+      "default": "3 minutes ago"
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Position",
+      "default": "bottom-right",
+      "options": [
+        {
+          "value": "bottom-right",
+          "label": "Bottom right"
+        },
+        {
+          "value": "bottom-left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "top-right",
+          "label": "Top right"
+        },
+        {
+          "value": "top-left",
+          "label": "Top left"
+        }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#111111"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    }
+  ]
+}
+{% endschema %}
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const popup = document.getElementById("sales-popup");
+
+    if (!popup || popup.dataset.enabled !== "true") {
+      return;
+    }
+
+    if (window.__salesPopupPolling) {
+      return;
+    }
+    window.__salesPopupPolling = true;
+
+    let currentPurchaseId = null;
+
+    const updatePopup = async () => {
+      try {
+        const response = await fetch("/apps/sales-popup");
+
+        if (!response.ok) {
+          return;
+        }
+
+        const data = await response.json();
+
+        if (!data.purchase || data.purchase.id === currentPurchaseId) {
+          return;
+        }
+
+        currentPurchaseId = data.purchase.id;
+
+        const productElement = popup.querySelector(".sales-popup__product");
+        const titleElement = popup.querySelector(".sales-popup__title");
+        const timeElement = popup.querySelector(".sales-popup__time");
+        const imageElement = popup.querySelector(".sales-popup__image img");
+
+        if (titleElement) {
+          titleElement.textContent = "Someone just purchased";
+        }
+
+        if (productElement) {
+          productElement.textContent = data.purchase.productName;
+        }
+
+        if (imageElement && data.purchase.productImage) {
+          imageElement.src = data.purchase.productImage;
+          imageElement.hidden = false;
+          const placeholderElement = popup.querySelector(".sales-popup__placeholder");
+          if (placeholderElement) {
+            placeholderElement.remove();
+          }
+        }
+
+        if (timeElement) {
+          const createdAt = new Date(data.purchase.createdAt);
+          const minutesAgo = Math.max(
+            1,
+            Math.floor((Date.now() - createdAt.getTime()) / 60000)
+          );
+
+          timeElement.textContent =
+            minutesAgo === 1
+              ? "1 minute ago"
+              : `${minutesAgo} minutes ago`;
+        }
+      } catch (error) {
+        console.error("Sales popup error:", error);
+      }
+    };
+
+    await updatePopup();
+    setInterval(updatePopup, 10000);
+  });
+</script>
