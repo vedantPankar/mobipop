@@ -1,6 +1,7 @@
 <div
   id="sales-popup"
   class="sales-popup"
+  style="display: none;"
   data-enabled="{{ block.settings.enabled }}"
   data-position="{{ block.settings.position }}"
 >
@@ -221,6 +222,7 @@
     window.__salesPopupPolling = true;
 
     let currentPurchaseId = null;
+    let hideTimer = null;
 
     const updatePopup = async () => {
       try {
@@ -272,6 +274,12 @@
               ? "1 minute ago"
               : `${minutesAgo} minutes ago`;
         }
+
+        popup.style.display = "flex";
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          popup.style.display = "none";
+        }, 5000);
       } catch (error) {
         console.error("Sales popup error:", error);
       }
