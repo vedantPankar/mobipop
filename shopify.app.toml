@@ -3,7 +3,7 @@
 client_id = "4d63f5b72643160f866503c30db886c8"
 application_url = "https://example.com"
 embedded = true
-name = "salesPopup"
+name = "MOBIPOP"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
@@ -56,5 +56,5 @@ automatically_update_urls_on_dev = true
 
 [app_proxy]
 url = "https://breakfast-invitation-pride-heads.trycloudflare.com/api/purchases/latest"
-subpath = "sales-popup"
+subpath = "mobipop"
 prefix = "apps"

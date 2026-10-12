@@ -45,3 +45,58 @@ model Purchase {
 
   @@unique([shop, orderId])
 }
+
+model ShopSettings {
+  shop          String   @id
+  popupTemplate String   @default("default")
+  // JSON string of merchant-authored popup trigger settings (no visitor data).
+  triggers      String   @default("{}")
+  // JSON string of merchant-chosen popup appearance overrides (no visitor data).
+  appearance    String   @default("{}")
+  // Reorder (customer account) settings: merchant configuration only.
+  reorderEnabled      Boolean @default(false)
+  reorderDiscountCode String  @default("")
+  updatedAt     DateTime @updatedAt
+}
+
+
+model Campaign {
+  id            String    @id @default(cuid())
+  shop          String
+  name          String
+  message       String
+  active        Boolean   @default(true)
+  // UTC instants: startsAt is inclusive, endsAt is exclusive. They were entered
+  // as dates in `timezone` (an IANA zone), which is kept so the dates can be
+  // shown back unchanged even if the store's time zone later changes.
+  startsAt      DateTime?
+  endsAt        DateTime?
+  timezone      String    @default("")
+  discountCode  String    @default("")
+  // JSON string: subset of "index", "product", "collection"; empty = all pages.
+  pages         String    @default("[]")
+  delay         Int       @default(10)
+  duration      Int       @default(8)
+  cooldown      Int       @default(1440)
+  maxPerSession Int       @default(1)
+  // JSON string: [{ id, handle, title, image }]
+  products      String    @default("[]")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([shop])
+}
+
+// Anonymous popup counters: type is "shown" or "click". No visitor, customer
+// or session data is stored.
+model PopupEvent {
+  id        String   @id @default(cuid())
+  shop      String
+  type      String
+  // Set for popups shown by a product campaign.
+  campaignId String?
+  createdAt DateTime @default(now())
+
+  @@index([shop, createdAt])
+  @@index([shop, campaignId])
+}

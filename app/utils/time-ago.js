@@ -1,0 +1,22 @@
+export function formatTimeAgo(date, now = Date.now()) {
+  const time = new Date(date).getTime();
+
+  if (Number.isNaN(time)) {
+    return "";
+  }
+
+  const minutes = Math.max(1, Math.floor((now - time) / 60000));
+
+  if (minutes < 60) {
+    return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) {
+    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+  }
+
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}

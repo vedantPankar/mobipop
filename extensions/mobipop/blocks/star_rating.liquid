@@ -1,0 +1,1153 @@
+<div
+  id="mobipop"
+  class="mobipop"
+  role="status"
+  aria-live="polite"
+  data-enabled="{{ block.settings.enabled }}"
+  data-position="{{ block.settings.position }}"
+  data-template="default"
+  data-shop-currency="{{ shop.currency }}"
+  data-cart-url="{{ routes.cart_url }}"
+  data-shop-url="{{ routes.all_products_collection_url }}"
+  data-root-url="{{ routes.root_url }}"
+  data-page-type="{{ request.page_type }}"
+  {%- if product %}
+    data-product-id="{{ product.id }}"
+    data-product-title="{{ product.title | escape }}"
+    data-product-handle="{{ product.handle | escape }}"
+    data-product-url="{{ product.url }}"
+    {%- if product.featured_image %}
+      data-product-image="{{ product.featured_image | image_url: width: 100 }}"
+    {%- endif %}
+    {%- assign stock_variant = product.selected_or_first_available_variant %}
+    {%- if stock_variant.inventory_management == 'shopify' and stock_variant.inventory_quantity > 0 %}
+      data-product-stock="{{ stock_variant.inventory_quantity }}"
+    {%- endif %}
+  {%- endif %}
+  data-display-duration="{{ block.settings.display_duration }}"
+  data-notification-interval="{{ block.settings.notification_interval }}"
+  data-initial-delay="{{ block.settings.initial_delay }}"
+>
+  <button
+    type="button"
+    class="mobipop__close"
+    aria-label="Close"
+    {% unless block.settings.show_close_button %}hidden{% endunless %}
+  >&times;</button>
+
+  <div class="mobipop__image">
+    {% if block.settings.product_image != blank %}
+      <img
+        src="{{ block.settings.product_image | image_url: width: 100 }}"
+        alt=""
+        width="60"
+        height="60"
+        loading="lazy"
+      >
+      <div class="mobipop__placeholder" hidden>🛍️</div>
+    {% else %}
+      <img alt="" width="60" height="60" hidden>
+      <div class="mobipop__placeholder">🛍️</div>
+    {% endif %}
+  </div>
+
+  <div class="mobipop__content">
+    <div class="mobipop__title">
+      Someone just purchased
+    </div>
+
+    <div class="mobipop__product">
+      {{ block.settings.product_name }}
+    </div>
+
+    <div class="mobipop__time">
+      {{ block.settings.time_ago }}
+    </div>
+
+    <div class="mobipop__code" hidden></div>
+    <a class="mobipop__action" hidden></a>
+  </div>
+</div>
+
+<style>
+  .mobipop {
+    position: fixed;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    padding: 14px 36px 14px 14px;
+    background: {{ block.settings.background_color }};
+    color: {{ block.settings.text_color }};
+    border-radius: {{ block.settings.border_radius }}px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(16px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+    will-change: opacity, transform;
+  }
+
+  .mobipop[data-position^="top"] {
+    transform: translateY(-16px);
+  }
+
+  .mobipop.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .mobipop[data-position="bottom-right"] {
+    right: 20px;
+    bottom: 20px;
+  }
+
+  .mobipop[data-position="bottom-left"] {
+    left: 20px;
+    bottom: 20px;
+  }
+
+  .mobipop[data-position="top-right"] {
+    right: 20px;
+    top: 20px;
+  }
+
+  .mobipop[data-position="top-left"] {
+    left: 20px;
+    top: 20px;
+  }
+
+  .mobipop[data-template="valentine"] {
+    background: linear-gradient(135deg, #ffe3ec 0%, #ffb3c8 100%);
+    color: #7a1f3d;
+  }
+
+  .mobipop[data-template="technology"] {
+    background: linear-gradient(135deg, #0b1b3a 0%, #12356b 100%);
+    color: #e6f0ff;
+  }
+
+  .mobipop[data-template="halloween"] {
+    background: linear-gradient(135deg, #1a1a2e 0%, #4a2c6d 100%);
+    color: #ffb347;
+  }
+
+  .mobipop[data-template="success"] {
+    background: linear-gradient(135deg, #e6fbef 0%, #b9f0d2 100%);
+    color: #0b5a36;
+  }
+
+  .mobipop[data-template="elegantDark"] {
+    background: #16181d;
+    color: #f4f5f7;
+  }
+
+  /* Appearance overrides chosen on the app's Design page. */
+  .mobipop[data-shadow="none"] { box-shadow: none; }
+  .mobipop[data-shadow="soft"] { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+  .mobipop[data-shadow="strong"] { box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28), 0 4px 10px rgba(0, 0, 0, 0.14); }
+
+  .mobipop[data-image-size="small"] .mobipop__image img,
+  .mobipop[data-image-size="small"] .mobipop__placeholder {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mobipop[data-image-size="large"] .mobipop__image img,
+  .mobipop[data-image-size="large"] .mobipop__placeholder {
+    width: 76px;
+    height: 76px;
+  }
+
+  .mobipop[data-animation="fade"],
+  .mobipop[data-animation="none"] {
+    transform: none;
+  }
+
+  .mobipop[data-animation="none"] {
+    transition: none;
+  }
+
+  .mobipop__close[hidden] {
+    display: none;
+  }
+
+  .mobipop__close {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.5;
+    cursor: pointer;
+  }
+
+  .mobipop__close:hover,
+  .mobipop__close:focus-visible {
+    opacity: 1;
+  }
+
+  .mobipop__image {
+    flex-shrink: 0;
+  }
+
+  .mobipop__image img,
+  .mobipop__placeholder {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
+  .mobipop__placeholder[hidden] {
+    display: none;
+  }
+
+  .mobipop__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f3f3;
+    font-size: 24px;
+  }
+
+  .mobipop__content {
+    min-width: 0;
+  }
+
+  .mobipop__title {
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.75;
+    overflow-wrap: anywhere;
+  }
+
+  .mobipop__product {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .mobipop__time {
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.6;
+  }
+
+  .mobipop__code {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .mobipop__action {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 12px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .mobipop__code[hidden],
+  .mobipop__action[hidden],
+  .mobipop__title[hidden],
+  .mobipop__time[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .mobipop {
+      width: calc(100vw - 24px);
+      max-width: 400px;
+    }
+
+    .mobipop[data-position^="top"] {
+      top: 12px;
+    }
+
+    .mobipop[data-position^="bottom"] {
+      bottom: 12px;
+    }
+
+    .mobipop[data-position$="left"] {
+      left: 12px;
+    }
+
+    .mobipop[data-position$="right"] {
+      right: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobipop {
+      transition: none;
+    }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "MOBIPOP",
+  "target": "body",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enabled",
+      "label": "Enable MOBIPOP popup",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "customer_name",
+      "label": "Notification text (deprecated, not used)",
+      "info": "The popup always shows \"Someone just purchased\". This setting has no effect.",
+      "default": "Someone"
+    },
+    {
+      "type": "text",
+      "id": "product_name",
+      "label": "Fallback product name",
+      "default": "Classic T-Shirt"
+    },
+    {
+      "type": "image_picker",
+      "id": "product_image",
+      "label": "Fallback product image"
+    },
+    {
+      "type": "text",
+      "id": "time_ago",
+      "label": "Fallback time text",
+      "default": "3 minutes ago"
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Position",
+      "default": "bottom-right",
+      "options": [
+        {
+          "value": "bottom-right",
+          "label": "Bottom right"
+        },
+        {
+          "value": "bottom-left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "top-right",
+          "label": "Top right"
+        },
+        {
+          "value": "top-left",
+          "label": "Top left"
+        }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#111111"
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "display_duration",
+      "label": "Display duration",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "sec",
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "notification_interval",
+      "label": "Notification check interval",
+      "min": 5,
+      "max": 60,
+      "step": 5,
+      "unit": "sec",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "initial_delay",
+      "label": "Initial delay",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "sec",
+      "default": 0
+    },
+    {
+      "type": "checkbox",
+      "id": "show_close_button",
+      "label": "Show close button",
+      "default": true
+    }
+  ]
+}
+{% endschema %}
+
+<script src="{{ 'mobipop-helpers.js' | asset_url }}" defer></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const popup = document.getElementById("mobipop");
+
+    if (!popup || popup.dataset.enabled !== "true") {
+      return;
+    }
+
+    // Shared pure helpers (assets/mobipop-helpers.js). Without them the
+    // popup stays hidden rather than running half-configured.
+    const helpers = window.MobipopHelpers;
+
+    if (!helpers) {
+      return;
+    }
+
+    if (window.__mobipopPolling) {
+      return;
+    }
+    window.__mobipopPolling = true;
+
+    const TEMPLATE_IDS = ["default", "valentine", "technology", "halloween", "success", "elegantDark"];
+    const MAX_PURCHASES_QUEUED = 5;
+    const MAX_CAMPAIGN_PRODUCTS = 5;
+    const MAX_QUEUE = 10;
+    const MAX_SEEN = 100;
+    const EXIT_DELAY = 400;
+    const ENGAGEMENT_TICK = 5000;
+    const CART_CACHE_MS = 10000;
+    const STORAGE_PREFIX = "mobipop:";
+
+    // Lower number = shown first. Mirrors app/utils/popup-triggers.js.
+    const PRIORITY = {
+      purchases: 1,
+      cartReminder: 2,
+      abandonedCart: 2,
+      discount: 3,
+      productCampaign: 3,
+      freeShipping: 4,
+      productReminder: 5,
+      lowStock: 6,
+    };
+    const ENGAGEMENT_TYPES = [
+      "cartReminder",
+      "abandonedCart",
+      "discount",
+      "freeShipping",
+      "productReminder",
+      "lowStock",
+    ];
+
+    const toMs = (value, fallbackSeconds) => {
+      const seconds = Number(value);
+      return (Number.isFinite(seconds) && seconds >= 0 ? seconds : fallbackSeconds) * 1000;
+    };
+
+    // Purchase timing comes from the Theme Editor settings.
+    const displayDuration = toMs(popup.dataset.displayDuration, 5);
+    const notificationInterval = Math.max(toMs(popup.dataset.notificationInterval, 10), 5000);
+    const initialDelay = toMs(popup.dataset.initialDelay, 0);
+    const startedAt = Date.now();
+
+    const titleElement = popup.querySelector(".mobipop__title");
+    const productElement = popup.querySelector(".mobipop__product");
+    const timeElement = popup.querySelector(".mobipop__time");
+    const imageElement = popup.querySelector(".mobipop__image img");
+    const placeholderElement = popup.querySelector(".mobipop__placeholder");
+    const codeElement = popup.querySelector(".mobipop__code");
+    const actionElement = popup.querySelector(".mobipop__action");
+    const closeButton = popup.querySelector(".mobipop__close");
+
+    // Theme Editor values double as fallbacks when purchase data is incomplete.
+    const fallbackProduct = productElement ? productElement.textContent.trim() : "";
+    const fallbackTime = timeElement ? timeElement.textContent.trim() : "";
+    const fallbackImageSrc = imageElement ? imageElement.getAttribute("src") : null;
+
+    // Real Shopify data rendered by Liquid for the current page.
+    const stock = Number(popup.dataset.productStock);
+    const page = {
+      shopCurrency: popup.dataset.shopCurrency || "",
+      cartUrl: popup.dataset.cartUrl || "/cart",
+      shopUrl: popup.dataset.shopUrl || "/",
+      rootUrl: (popup.dataset.rootUrl || "/").replace(/\/?$/, "/"),
+      pageType: popup.dataset.pageType || "",
+      productHandle: popup.dataset.productHandle || "",
+      productId: popup.dataset.productId || "",
+      productTitle: popup.dataset.productTitle || "",
+      productUrl: popup.dataset.productUrl || "",
+      productImage: popup.dataset.productImage || "",
+      productStock: Number.isFinite(stock) && stock > 0 ? stock : null,
+    };
+
+    const seenIds = new Set();
+    let queue = [];
+    let currentItem = null;
+    let isShowing = false;
+    let isFetching = false;
+    let isEvaluating = false;
+    let hideTimer = null;
+    let nextTimer = null;
+    let triggersConfig = null;
+    let campaignsConfig = [];
+    let cartCache = null;
+    let cartCacheAt = 0;
+
+    // ---- Small helpers ----------------------------------------------------
+
+    const { safeUrl, safeImage, fill } = helpers;
+
+    const isCartPage = () => /^\/cart(\/|$)/.test(window.location.pathname);
+
+    // Visitor state is limited to timestamps and counters in the visitor's own
+    // browser. Storage can be unavailable (private mode), so every access is guarded.
+    const storageGet = (kind, key) => {
+      try {
+        return Number(window[kind].getItem(STORAGE_PREFIX + key)) || 0;
+      } catch (error) {
+        return 0;
+      }
+    };
+
+    const storageSet = (kind, key, value) => {
+      try {
+        window[kind].setItem(STORAGE_PREFIX + key, String(value));
+      } catch (error) {
+        // Ignore: the popup still works, just without cooldown memory.
+      }
+    };
+
+    const storageRemove = (kind, key) => {
+      try {
+        window[kind].removeItem(STORAGE_PREFIX + key);
+      } catch (error) {
+        // Ignore.
+      }
+    };
+
+    const formatTimeAgo = (time) => {
+      if (time === null) {
+        return fallbackTime;
+      }
+
+      const minutes = Math.max(1, Math.floor((Date.now() - time) / 60000));
+
+      if (minutes < 60) {
+        return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+      }
+
+      const hours = Math.floor(minutes / 60);
+
+      if (hours < 24) {
+        return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+      }
+
+      const days = Math.floor(hours / 24);
+      return days === 1 ? "1 day ago" : `${days} days ago`;
+    };
+
+    const formatMoney = (amount, currency) => {
+      try {
+        return new Intl.NumberFormat(document.documentElement.lang || undefined, {
+          style: "currency",
+          currency,
+          maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
+        }).format(amount);
+      } catch (error) {
+        return `${currency} ${amount.toFixed(2)}`;
+      }
+    };
+
+    // Current visitor's real cart (Shopify storefront AJAX API), cached briefly.
+    const getCart = async () => {
+      if (cartCache && Date.now() - cartCacheAt < CART_CACHE_MS) {
+        return cartCache;
+      }
+
+      try {
+        const response = await fetch("/cart.js", { headers: { Accept: "application/json" } });
+
+        if (!response.ok) {
+          return null;
+        }
+
+        const cart = await response.json();
+        cartCache = cart && typeof cart === "object" ? cart : null;
+        cartCacheAt = Date.now();
+        return cartCache;
+      } catch (error) {
+        return null;
+      }
+    };
+
+    // ---- Popup items and queue -------------------------------------------
+    // An item is { type, priority, sortTime, duration, content() }.
+    // content() returns { title, text, subtext, image, icon, code, buttonText, buttonUrl }.
+
+    // `key` identifies what is queued (a trigger type, or "campaign:<id>");
+    // `countsDisplay` is false for the follow-up popups of a campaign round, so a
+    // round uses up cooldown and the per-visit limit only once.
+    const makeItem = (type, duration, content, { key = type, countsDisplay = true } = {}) => ({
+      type,
+      key,
+      countsDisplay,
+      priority: PRIORITY[type],
+      sortTime: Date.now(),
+      duration,
+      content,
+    });
+
+    const setText = (element, text) => {
+      if (!element) {
+        return;
+      }
+      element.textContent = text || "";
+      element.hidden = !text;
+    };
+
+    const renderItem = (item) => {
+      const content = item.content();
+
+      setText(titleElement, content.title);
+      setText(productElement, content.text);
+      setText(timeElement, content.subtext);
+      setText(codeElement, content.code);
+
+      const imageSrc = safeImage(content.image);
+
+      if (imageElement) {
+        if (imageSrc) {
+          imageElement.src = imageSrc;
+        }
+        imageElement.hidden = !imageSrc;
+      }
+
+      if (placeholderElement) {
+        placeholderElement.textContent = content.icon || "🛍️";
+        placeholderElement.hidden = Boolean(imageSrc);
+      }
+
+      if (actionElement) {
+        const url = safeUrl(content.buttonUrl);
+
+        if (url && content.buttonText) {
+          actionElement.textContent = content.buttonText;
+          actionElement.setAttribute("href", url);
+          actionElement.hidden = false;
+        } else {
+          actionElement.removeAttribute("href");
+          actionElement.hidden = true;
+        }
+      }
+    };
+
+    const markShown = (item) => {
+      if (item.type === "purchases" || !item.countsDisplay) {
+        return;
+      }
+
+      storageSet("localStorage", `last:${item.key}`, Date.now());
+      storageSet("sessionStorage", `count:${item.key}`, storageGet("sessionStorage", `count:${item.key}`) + 1);
+    };
+
+    // Anonymous counters for the app dashboard: event type only, no visitor
+    // data. Fire-and-forget so the storefront is never affected.
+    const trackEvent = (type, item) => {
+      const campaignId = item && item.key.startsWith("campaign:") ? item.key.slice(9) : undefined;
+
+      try {
+        fetch("/apps/mobipop", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type, campaignId }),
+          keepalive: true,
+        }).catch(() => {});
+      } catch (error) {
+        // Ignore.
+      }
+    };
+
+    // Overrides chosen on the app's Design page. Only keys the merchant set are
+    // present, so anything else keeps following the Theme Editor.
+    const APPEARANCE_ATTRS = {
+      position: ["bottom-right", "bottom-left", "top-right", "top-left"],
+      shadow: ["none", "soft", "medium", "strong"],
+      imageSize: ["small", "medium", "large"],
+      animation: ["slide", "fade", "none"],
+    };
+    const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+    const applyAppearance = (appearance) => {
+      if (!appearance || typeof appearance !== "object") {
+        return;
+      }
+
+      Object.keys(APPEARANCE_ATTRS).forEach((key) => {
+        if (APPEARANCE_ATTRS[key].includes(appearance[key])) {
+          popup.dataset[key] = appearance[key];
+        }
+      });
+
+      if (Number.isFinite(appearance.borderRadius)) {
+        popup.style.borderRadius = `${Math.min(30, Math.max(0, appearance.borderRadius))}px`;
+      }
+
+      // Custom colors only apply to the Default design; the others bring their own.
+      const isDefault = popup.dataset.template === "default";
+      popup.style.background =
+        isDefault && HEX_COLOR.test(appearance.backgroundColor || "") ? appearance.backgroundColor : "";
+      popup.style.color =
+        isDefault && HEX_COLOR.test(appearance.textColor || "") ? appearance.textColor : "";
+
+      if (closeButton && typeof appearance.showClose === "boolean") {
+        closeButton.hidden = !appearance.showClose;
+      }
+    };
+
+    const showNext = () => {
+      if (isShowing || queue.length === 0) {
+        return;
+      }
+
+      isShowing = true;
+      currentItem = queue.shift();
+      renderItem(currentItem);
+      markShown(currentItem);
+      popup.classList.add("is-visible");
+      trackEvent("shown", currentItem);
+      hideTimer = setTimeout(hideCurrent, currentItem.duration);
+    };
+
+    function hideCurrent() {
+      clearTimeout(hideTimer);
+      clearTimeout(nextTimer);
+      popup.classList.remove("is-visible");
+
+      // Let the exit animation finish before showing the next item.
+      nextTimer = setTimeout(() => {
+        isShowing = false;
+        currentItem = null;
+        showNext();
+      }, EXIT_DELAY);
+    }
+
+    const isQueuedOrShowing = (key) =>
+      (isShowing && currentItem && currentItem.key === key) ||
+      queue.some((item) => item.key === key);
+
+    const enqueue = (item) => {
+      queue.push(item);
+      queue.sort((a, b) => a.priority - b.priority || a.sortTime - b.sortTime);
+
+      const purchases = queue.filter((queued) => queued.type === "purchases");
+      if (purchases.length > MAX_PURCHASES_QUEUED) {
+        const dropped = purchases.slice(0, purchases.length - MAX_PURCHASES_QUEUED);
+        queue = queue.filter((queued) => !dropped.includes(queued));
+      }
+      if (queue.length > MAX_QUEUE) {
+        queue = queue.slice(0, MAX_QUEUE);
+      }
+
+      showNext();
+    };
+
+    // ---- Real purchases ---------------------------------------------------
+
+    const normalizePurchase = (purchase) => {
+      if (!purchase || typeof purchase !== "object") {
+        return null;
+      }
+
+      const id = typeof purchase.id === "string" || typeof purchase.id === "number"
+        ? String(purchase.id)
+        : "";
+
+      if (!id) {
+        return null;
+      }
+
+      let createdAt = null;
+      if (typeof purchase.createdAt === "string" || typeof purchase.createdAt === "number") {
+        const time = new Date(purchase.createdAt).getTime();
+        createdAt = Number.isNaN(time) ? null : time;
+      }
+
+      return {
+        id,
+        name: typeof purchase.productName === "string" ? purchase.productName.trim() : "",
+        image:
+          typeof purchase.productImage === "string" && /^https:\/\//i.test(purchase.productImage)
+            ? purchase.productImage
+            : null,
+        createdAt,
+      };
+    };
+
+    const enqueuePurchase = (purchase) => {
+      seenIds.add(purchase.id);
+      if (seenIds.size > MAX_SEEN) {
+        seenIds.delete(seenIds.values().next().value);
+      }
+
+      const item = makeItem("purchases", displayDuration, () => ({
+        title: "Someone just purchased",
+        text: purchase.name || fallbackProduct || "a product",
+        subtext: formatTimeAgo(purchase.createdAt),
+        image: purchase.image || fallbackImageSrc,
+        icon: "🛍️",
+      }));
+
+      if (purchase.createdAt !== null) {
+        item.sortTime = purchase.createdAt;
+      }
+
+      enqueue(item);
+    };
+
+    const fetchState = async () => {
+      if (isFetching || document.hidden) {
+        return;
+      }
+
+      isFetching = true;
+
+      try {
+        const response = await fetch("/apps/mobipop", {
+          headers: { Accept: "application/json" },
+        });
+
+        if (!response.ok) {
+          return;
+        }
+
+        const data = await response.json();
+
+        if (data && TEMPLATE_IDS.includes(data.template)) {
+          popup.dataset.template = data.template;
+        }
+
+        applyAppearance(data && data.appearance);
+
+        if (data && data.triggers && typeof data.triggers === "object") {
+          triggersConfig = data.triggers;
+        }
+
+        campaignsConfig = data && Array.isArray(data.campaigns) ? data.campaigns : [];
+
+        const purchasesEnabled =
+          !triggersConfig || !triggersConfig.purchases || triggersConfig.purchases.enabled !== false;
+
+        if (!purchasesEnabled || Date.now() - startedAt < initialDelay) {
+          return;
+        }
+
+        const purchase = normalizePurchase(data && data.purchase);
+
+        if (purchase && !seenIds.has(purchase.id)) {
+          enqueuePurchase(purchase);
+        }
+      } catch (error) {
+        // Fail silently so the storefront is never affected.
+      } finally {
+        isFetching = false;
+      }
+    };
+
+    // ---- Engagement triggers (cart, promotions, product) -------------------
+    // Each builder returns a popup item, or null when its real-data condition
+    // is not met. Nothing is shown unless the underlying data supports it.
+
+    const BUILDERS = {
+      async cartReminder(config) {
+        if (isCartPage()) {
+          return null;
+        }
+
+        const cart = await getCart();
+
+        if (!cart || !(cart.item_count > 0) || cart.item_count < config.minItems) {
+          return null;
+        }
+
+        const items = cart.item_count === 1 ? "1 item" : `${cart.item_count} items`;
+
+        return makeItem("cartReminder", config.durationMs, () => ({
+          text: fill(config.message, { items, count: cart.item_count }),
+          icon: "🛒",
+          buttonText: config.buttonText,
+          buttonUrl: page.cartUrl,
+        }));
+      },
+
+      async abandonedCart(config) {
+        if (isCartPage()) {
+          return null;
+        }
+
+        const cart = await getCart();
+
+        if (!cart || !(cart.item_count > 0)) {
+          // Cart emptied or order completed: forget when it was first seen.
+          storageRemove("localStorage", "cartSince");
+          return null;
+        }
+
+        let since = storageGet("localStorage", "cartSince");
+
+        if (!since) {
+          since = Date.now();
+          storageSet("localStorage", "cartSince", since);
+        }
+
+        if (Date.now() - since < config.delayMs) {
+          return null;
+        }
+
+        return makeItem("abandonedCart", config.durationMs, () => ({
+          text: config.message,
+          icon: "🛒",
+          buttonText: config.buttonText,
+          buttonUrl: page.shopUrl,
+        }));
+      },
+
+      async discount(config) {
+        return makeItem("discount", config.durationMs, () => ({
+          text: config.message,
+          code: config.code ? `Use code ${config.code}` : "",
+          icon: "🏷️",
+          buttonText: config.buttonText,
+          buttonUrl: config.buttonUrl,
+        }));
+      },
+
+      async freeShipping(config) {
+        if (isCartPage()) {
+          return null;
+        }
+
+        const cart = await getCart();
+
+        // Only compare amounts in the shop's own currency; never guess a conversion.
+        if (!cart || !(cart.item_count > 0) || !page.shopCurrency || cart.currency !== page.shopCurrency) {
+          return null;
+        }
+
+        const remaining = config.threshold - cart.total_price / 100;
+
+        if (!(remaining > 0)) {
+          return null;
+        }
+
+        return makeItem("freeShipping", config.durationMs, () => ({
+          text: fill(config.message, { amount: formatMoney(remaining, cart.currency) }),
+          icon: "🚚",
+          buttonText: config.buttonText,
+          buttonUrl: page.shopUrl,
+        }));
+      },
+
+      async productReminder(config) {
+        if (!page.productId || !page.productTitle) {
+          return null;
+        }
+
+        const cart = await getCart();
+
+        // Skip when the cart can't be checked or already contains this product.
+        if (!cart || (cart.items || []).some((item) => String(item.product_id) === page.productId)) {
+          return null;
+        }
+
+        return makeItem("productReminder", config.durationMs, () => ({
+          title: config.message,
+          text: page.productTitle,
+          image: page.productImage,
+          icon: "👀",
+        }));
+      },
+
+      async lowStock(config) {
+        if (!page.productId || !page.productTitle || page.productStock === null) {
+          return null;
+        }
+
+        if (page.productStock > config.threshold) {
+          return null;
+        }
+
+        return makeItem("lowStock", config.durationMs, () => ({
+          title: fill(config.message, { count: page.productStock }),
+          text: page.productTitle,
+          image: page.productImage,
+          icon: "⏳",
+        }));
+      },
+    };
+
+    const canShow = (key, config) => {
+      // The abandoned-cart delay is measured from when the cart was first seen.
+      if (key !== "abandonedCart" && Date.now() - startedAt < config.delayMs) {
+        return false;
+      }
+
+      const last = storageGet("localStorage", `last:${key}`);
+
+      if (last && Date.now() - last < config.cooldownMs) {
+        return false;
+      }
+
+      return storageGet("sessionStorage", `count:${key}`) < config.maxPerSession;
+    };
+
+    // ---- Campaigns --------------------------------------------------------
+    // Product popups for merchant-created campaigns. Product details are read
+    // live from the store's public /products/{handle}.js, so nothing is stale
+    // or invented; unavailable products are skipped.
+
+    const fetchProduct = async (handle) => {
+      try {
+        const response = await fetch(`${page.rootUrl}products/${encodeURIComponent(handle)}.js`, {
+          headers: { Accept: "application/json" },
+        });
+
+        return response.ok ? await response.json() : null;
+      } catch (error) {
+        return null;
+      }
+    };
+
+    const runCampaigns = async () => {
+      const context = {
+        shopCurrency: page.shopCurrency,
+        activeCurrency: (window.Shopify && window.Shopify.currency && window.Shopify.currency.active) || "",
+        locale: document.documentElement.lang || undefined,
+      };
+
+      for (const campaign of campaignsConfig) {
+        const key = `campaign:${campaign.id}`;
+
+        if (
+          !helpers.matchesPage(campaign.pages, page.pageType) ||
+          isQueuedOrShowing(key) ||
+          !canShow(key, campaign)
+        ) {
+          continue;
+        }
+
+        const handles = helpers.selectHandles(campaign.handles, page.productHandle, MAX_CAMPAIGN_PRODUCTS);
+
+        if (handles.length === 0) {
+          continue;
+        }
+
+        const products = await Promise.all(handles.map(fetchProduct));
+        const contents = helpers.buildRoundItems(campaign, products, context);
+
+        contents.forEach((content, index) => {
+          enqueue(
+            makeItem("productCampaign", campaign.durationMs, () => content, {
+              key,
+              countsDisplay: index === 0,
+            })
+          );
+        });
+      }
+    };
+
+    const runEngagement = async () => {
+      if (isEvaluating || document.hidden || !triggersConfig) {
+        return;
+      }
+
+      isEvaluating = true;
+
+      try {
+        for (const type of ENGAGEMENT_TYPES) {
+          const config = triggersConfig[type];
+
+          if (!config || isQueuedOrShowing(type) || !canShow(type, config)) {
+            continue;
+          }
+
+          const item = await BUILDERS[type](config);
+
+          if (item) {
+            enqueue(item);
+          }
+        }
+
+        await runCampaigns();
+      } catch (error) {
+        // Fail silently so the storefront is never affected.
+      } finally {
+        isEvaluating = false;
+      }
+    };
+
+    popup.addEventListener("click", (event) => {
+      if (
+        popup.classList.contains("is-visible") &&
+        !(closeButton && closeButton.contains(event.target))
+      ) {
+        trackEvent("click", currentItem);
+      }
+    });
+
+    if (closeButton) {
+      closeButton.addEventListener("click", () => {
+        if (popup.classList.contains("is-visible")) {
+          hideCurrent();
+        }
+      });
+    }
+
+    fetchState();
+    setInterval(fetchState, notificationInterval);
+    setInterval(runEngagement, ENGAGEMENT_TICK);
+  });
+</script>
