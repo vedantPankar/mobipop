@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "4d63f5b72643160f866503c30db886c8"
-application_url = "https://example.com"
+application_url = "https://mobipop.mobidrag.com"
 embedded = true
 name = "MOBIPOP"
 
@@ -48,13 +48,17 @@ api_version = "2026-07"
   uri = "/webhooks/orders/create"
   topics = [ "orders/create" ]
 
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [ "https://mobipop.mobidrag.com/auth/callback" ]
 
 [build]
 automatically_update_urls_on_dev = true
 
 [app_proxy]
-url = "https://breakfast-invitation-pride-heads.trycloudflare.com/api/purchases/latest"
+url = "https://mobipop.mobidrag.com/api/purchases/latest"
 subpath = "mobipop"
 prefix = "apps"
